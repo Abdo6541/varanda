@@ -1,1 +1,245 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VARANDA POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,sans-serif;background:#101522;color:#f4f4f4}
+:root{--gold:#d6b36a;--panel:#1a2130;--border:#30394b}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.login-screen{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;background:linear-gradient(135deg,#101522,#202c43)}
+.login-card{width:100%;max-width:400px;background:#1a2130;padding:30px;border:1px solid var(--border);border-radius:18px;text-align:center}
+.brand{font-size:30px;font-weight:900;color:var(--gold);letter-spacing:4px}
+.login-card input{width:100%;padding:13px;margin:8px 0;border-radius:9px;border:1px solid var(--border);background:#111827;color:white}
+.btn{padding:11px 16px;border:0;border-radius:9px;font-weight:bold}
+.gold{background:var(--gold);color:#151515}
+.dark{background:#30394b;color:white}
+.login-card button{width:100%;margin-top:12px}
+#app{display:none}
+header{padding:16px 22px;background:#171e2c;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{color:var(--gold);font-size:22px;margin:0}
+main{padding:20px;max-width:1300px;margin:auto}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.tabs button{background:#242e40;color:white;border:1px solid var(--border);padding:12px 18px;border-radius:10px}
+.tabs button.active{background:var(--gold);color:#111}
+.panel{display:none;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px}
+.panel.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:#232c3c;padding:20px;border-radius:12px}
+.stat small{color:#aaa}
+.stat h2{color:var(--gold);margin:8px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+input,select{background:#101725;color:white;border:1px solid var(--border);padding:11px;border-radius:8px;min-width:120px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:center}
+th{color:var(--gold)}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.product{background:#232c3c;border:1px solid var(--border);border-radius:12px;padding:15px}
+.product h3{margin:0 0 8px}
+.product p{color:var(--gold);margin:5px 0}
+.product button{width:100%;margin-top:8px}
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding:10px}
+.small{font-size:12px;color:#aaa}
+.danger{background:#a63838;color:white}
+@media(max-width:600px){main{padding:12px}header{padding:12px}table{font-size:12px}th,td{padding:7px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login-screen">
+<div class="login-card">
+<div class="brand">VARANDA</div>
+<p>نظام إدارة الكافيه</p>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button class="btn gold" onclick="login()">تسجيل الدخول</button>
+<button class="btn dark" onclick="demoLogin()">دخول تجريبي</button>
+<p id="loginMsg" class="small"></p>
+</div>
+</section>
+
+<!-- APP -->
+<div id="app">
+<header>
+<h1>VARANDA POS</h1>
+<div>
+<span id="userName"></span>
+<button class="btn dark" onclick="logout()">خروج</button>
+</div>
+</header>
+<main>
+<div class="tabs">
+<button class="active" onclick="showTab('dashboard',this)">الرئيسية</button>
+<button onclick="showTab('cashier',this)">الكاشير</button>
+<button onclick="showTab('products',this)">المنتجات</button>
+<button onclick="showTab('sales',this)">المبيعات</button>
+</div>
+
+<section id="dashboard" class="panel active">
+<h2>لوحة التحكم</h2>
+<div class="cards">
+<div class="stat"><small>إجمالي المبيعات</small><h2 id="totalSales">0</h2></div>
+<div class="stat"><small>عدد الفواتير</small><h2 id="salesCount">0</h2></div>
+<div class="stat"><small>عدد المنتجات</small><h2 id="productsCount">0</h2></div>
+<div class="stat"><small>إجمالي الربح</small><h2 id="totalProfit">0</h2></div>
+</div>
+</section>
+
+<section id="cashier" class="panel">
+<h2>الكاشير</h2>
+<div class="row">
+<input id="searchProduct" placeholder="بحث عن منتج" oninput="renderCashier()">
+<select id="categoryFilter" onchange="renderCashier()"><option value="">كل التصنيفات</option></select>
+</div>
+<div id="productGrid" class="product-grid"></div>
+<hr>
+<h3>🛒 الطلب الحالي</h3>
+<div id="cart"></div>
+<h3>الإجمالي: <span id="cartTotal">0</span> جنيه</h3>
+<button class="btn gold" onclick="checkout()">تأكيد البيع</button>
+<button class="btn dark" onclick="clearCart()">مسح السلة</button>
+</section>
+
+<section id="products" class="panel">
+<h2>إدارة المنتجات</h2>
+<div class="row">
+<input id="pName" placeholder="اسم المنتج">
+<input id="pCategory" placeholder="التصنيف">
+<input id="pPrice" type="number" placeholder="سعر البيع">
+<input id="pCost" type="number" placeholder="سعر التكلفة">
+<input id="pStock" type="number" placeholder="الكمية بالمخزون">
+<button class="btn gold" onclick="addProduct()">إضافة المنتج</button>
+</div>
+<table>
+<thead><tr><th>المنتج</th><th>التصنيف</th><th>السعر</th><th>التكلفة</th><th>المخزون</th><th>إجراء</th></tr></thead>
+<tbody id="productsTable"></tbody>
+</table>
+</section>
+
+<section id="sales" class="panel">
+<h2>سجل المبيعات</h2>
+<table>
+<thead><tr><th>التاريخ</th><th>الفاتورة</th><th>الإجمالي</th><th>الربح</th></tr></thead>
+<tbody id="salesTable"></tbody>
+</table>
+</section>
+</main>
+</div>
+
+<script>
+const STORE="VARANDA_POS_V1";
+let products=JSON.parse(localStorage.getItem(STORE+"_products")||"[]");
+let sales=JSON.parse(localStorage.getItem(STORE+"_sales")||"[]");
+let cart=[];
+let user=null;
+
+function save(){
+localStorage.setItem(STORE+"_products",JSON.stringify(products));
+localStorage.setItem(STORE+"_sales",JSON.stringify(sales));
+renderAll();
+}
+function login(){
+let e=document.getElementById("email").value.trim();
+let p=document.getElementById("password").value;
+if(!e||!p){document.getElementById("loginMsg").textContent="اكتب البريد وكلمة المرور";return}
+document.getElementById("loginMsg").textContent="بيانات الدخول غير مربوطة بعد. استخدم الدخول التجريبي مؤقتًا.";
+}
+function demoLogin(){
+user="VARANDA Owner";
+localStorage.setItem(STORE+"_logged","1");
+openApp();
+}
+function logout(){
+user=null;
+localStorage.removeItem(STORE+"_logged");
+document.getElementById("app").style.display="none";
+document.getElementById("login").style.display="flex";
+}
+function openApp(){
+document.getElementById("login").style.display="none";
+document.getElementById("app").style.display="block";
+document.getElementById("userName").textContent=user||"VARANDA";
+renderAll();
+}
+if(localStorage.getItem(STORE+"_logged")){
+user="VARANDA Owner";openApp();
+}
+function showTab(id,btn){
+document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+}
+function addProduct(){
+let name=pName.value.trim(),cat=pCategory.value.trim(),price=+pPrice.value,cost=+pCost.value,stock=+pStock.value;
+if(!name||!cat||price<=0||cost<0||stock<0){alert("راجع بيانات المنتج");return}
+products.push({id:Date.now(),name,cat,price,cost,stock});
+pName.value=pCategory.value=pPrice.value=pCost.value=pStock.value="";
+save();
+}
+function deleteProduct(id){
+if(confirm("حذف المنتج؟")){products=products.filter(p=>p.id!==id);save()}
+}
+function renderProducts(){
+productsTable.innerHTML=products.map(p=>`<tr><td>${p.name}</td><td>${p.cat}</td><td>${p.price}</td><td>${p.cost}</td><td>${p.stock}</td><td><button class="btn danger" onclick="deleteProduct(${p.id})">حذف</button></td></tr>`).join("");
+}
+function renderFilters(){
+let cats=[...new Set(products.map(p=>p.cat))];
+categoryFilter.innerHTML='<option value="">كل التصنيفات</option>'+cats.map(c=>`<option>${c}</option>`).join("");
+}
+function renderCashier(){
+let q=searchProduct.value.toLowerCase(),cat=categoryFilter.value;
+let filtered=products.filter(p=>p.name.toLowerCase().includes(q)&&(!cat||p.cat===cat));
+productGrid.innerHTML=filtered.map(p=>`<div class="product"><h3>${p.name}</h3><p>${p.price} جنيه</p><div class="small">المتاح: ${p.stock}</div><button class="btn gold" onclick="addToCart(${p.id})">إضافة</button></div>`).join("");
+}
+function addToCart(id){
+let p=products.find(x=>x.id===id);
+if(!p||p.stock<=0){alert("المنتج غير متوفر");return}
+let c=cart.find(x=>x.id===id);
+if(c){if(c.qty>=p.stock){alert("الكمية غير متاحة");return}c.qty++}
+else cart.push({...p,qty:1});
+renderCart();
+}
+function renderCart(){
+cart.innerHTML=cart.map(p=>`<div class="cart-item"><span>${p.name} × ${p.qty}</span><span>${p.price*p.qty} ج</span><button onclick="removeCartItem(${p.id})">−</button></div>`).join("");
+cartTotal.textContent=cart.reduce((s,p)=>s+p.price*p.qty,0);
+}
+function removeCartItem(id){
+let c=cart.find(x=>x.id===id);
+if(!c)return;
+c.qty--;
+if(c.qty<=0)cart=cart.filter(x=>x.id!==id);
+renderCart();
+}
+function clearCart(){cart=[];renderCart()}
+function checkout(){
+if(!cart.length){alert("السلة فارغة");return}
+let total=cart.reduce((s,p)=>s+p.price*p.qty,0);
+let cost=cart.reduce((s,p)=>s+p.cost*p.qty,0);
+let profit=total-cost;
+cart.forEach(c=>{let p=products.find(x=>x.id===c.id);p.stock-=c.qty});
+sales.push({id:Date.now(),date:new Date().toLocaleString("ar-EG"),total,profit,items:cart});
+cart=[];
+save();
+alert("تم تسجيل البيع بنجاح");
+}
+function renderSales(){
+salesTable.innerHTML=sales.map(s=>`<tr><td>${s.date}</td><td>${s.id}</td><td>${s.total}</td><td>${s.profit}</td></tr>`).reverse().join("");
+}
+function renderDashboard(){
+totalSales.textContent=sales.reduce((s,x)=>s+x.total,0)+" ج";
+salesCount.textContent=sales.length;
+productsCount.textContent=products.length;
+totalProfit.textContent=sales.reduce((s,x)=>s+x.profit,0)+" ج";
+}
+function renderAll(){renderProducts();renderFilters();renderCashier();renderCart();renderSales();renderDashboard()}
+</script>
+</body>
+</html>
+
